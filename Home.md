@@ -14,11 +14,14 @@ Brain(
 ```
 ```py
 # server.py
+from hikari import GatewayBot
 from hikari_clusters import Cluster, Server
 
-class MyBot(Cluster):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+class MyBot(GatewayBot):
+    cluster: Cluster
+
+    def __init__(self):
+        super().__init__(token="discord token")
 
         # load modules & events here
 
@@ -26,9 +29,7 @@ Server(
     host="localhost",
     port=8765,
     token="ipc token",
-    cluster_launcher=ClusterLauncher(
-        MyBot, bot_init_kwargs={"token": "discord token"}
-    ),
+    cluster_launcher=ClusterLauncher(MyBot),
 ).run()
 ```
 
