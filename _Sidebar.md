@@ -1,5 +1,7 @@
 [[Home|Home]]
 
 <details>
- - [[Commands and Events|Commands and Events]]
+<summary>Usage</summary>
+
+* [[Commands and Events|Commands and Events]]
 </details>
