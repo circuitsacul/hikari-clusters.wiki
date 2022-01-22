@@ -4,11 +4,13 @@ hikari-clusters comes with a builtin IPC system using websockets. The IPC has so
 For the most part, you will only be writing and using commands from the `Cluster`, but you can also do it from `Brain` and `Server`.
 
 ```py
-class MyBot(hikari_clusters.Cluster):
+class MyBot(hikari.GatewayBot):
+    cluster: hikari_clusters.Cluster
+
     def __init__(*args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.ipc.commands.include(COMMANDS)
+        self.cluster.ipc.commands.include(COMMANDS)
 
     async def get_all_stats(self):
         # send the command to all clusters
@@ -35,5 +37,5 @@ COMMANDS = hikari_clusters.commands.CommandGroup()
 
 
 @COMMANDS.add("get_cluster_stats")
-async def get_cluster_stats(pl: hikari_clusters.payload.PAYLOAD, bot: MyBot):
+async def get_cluster_stats(pl: hikari_clusters.payload.PAYLOAD):
     return {"guilds": 50, "users": 500}  # some fake stats
