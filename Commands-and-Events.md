@@ -1,41 +1,93 @@
 hikari-clusters comes with a builtin IPC system using websockets. The IPC has some builtin commands and events, but you should really write your own commands and events (to avoid confusing behaviour). Built-in commands are non-public and may change at any time.
 
-## Creating commands
-For the most part, you will only be writing and using commands from the `Cluster`, but you can also do it from `Brain` and `Server`.
+For the most part, you will only be writing and using commands or events from the bot, but you can also do it from `Brain` and `Server`.
+
+## Defining Commands
+The bot instances always has a `cluster` attribute, as it is set by the cluster launcher. The `cluster` attribute has an `ipc` attribute, which has a `commands` attribute. (I know it's a lot, you'll get used to it though). Defining commands or even is done like this:
 
 ```py
+MY_COMMANDS = hikari_cluster.commands.CommandGroup()
+
+
+@MY_COMMANDS.add("get_stats")
+async def get_bot_stats(pl: hikari_clusters.payload.COMMAND, bot: MyBot):
+    return {"guilds": len(bot.cache._guild_entries)}  # get the number of cached guilds
+
+
 class MyBot(hikari.GatewayBot):
-    cluster: hikari_clusters.Cluster
+    cluster: hikari_clusters.Cluster  # typehint, purely optional
 
     def __init__(*args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.cluster.ipc.commands.include(COMMANDS)
+        self.ipc = self.cluster.ipc  # makes it easier to type things out
+        self.ipc.commands.cmd_kwargs["bot"] = self
+        self.ipc.commands.include(MY_COMMANDS)
+```
 
-    async def get_all_stats(self):
-        # send the command to all clusters
-        responses = await self.ipc.send_command(self.ipc.cluster_uids, "get_cluster_stats")
+## Using Commands
+```py
+async def get_stats_from_all_clusters(bot: MyBot):
+    responses = await bot.ipc.send_command(
+        bot.ipc.cluster_uids,  # send this command to all clusters
+        "get_stats",  # call the "get_stats" command
+    )
 
-        guilds = 0
-        users = 0
+    # responses will be a dictionary that looks like this:
+    # {
+    #     0: payload.Payload[payload.ResponseOk],
+    #     1: payload.Payload[payload.ResponseOk],
+    #     ...
+    # }
+    # The cluster might return a different payload type. Some alternatives are:
+    #  - payload.Payload[payload.OkResponse]: worked as expected
+    #  - payload.Payload[payload.ResponseNotFound]: the command was not registered
+    #  - payload.Payload[payload.ResponseTraceback]: the command raised an exception
+    #  - callbacks.NoResponse: The client simply didn't respond. Most likely, they disconnected.
+    #
+    # Because of this, you should always check that the type of each response is a payload.Payload,
+    # and that payload.data is of type ResponseOk. It could look something like this:
 
-        # iterate over the response values and add the stats
-        for r in respones.values():
-            if not isinstance(r, hikari_clusters.payload.OkResponse):
-                # sometimes this won't be OkResponse; Some alternatives are:
-                # - NoResponse: The cluster didn't respond. It probably disconnected.
-                # - ResponseNotFound: The command wasn't found
-                # - ResponseTraceback: The command raise an exception
-                continue
-            # r.data is the dictionary returned by the command
-            guilds += r.data["guilds"]
-            users += r.data["users"]
-        return guilds, users# 
+    total_guilds = 0
+    for resp in responses:
+        if not isinstance(resp, payload.Payload):
+            continue
+        if not isinstance(resp.data, payload.ResponseOk):
+            continue
+        total_guilds += resp.data.data["guilds"]  # the final .data is the dict returned by the command
+
+    return total_guilds
+```
+
+## Events
+Events are different from commands in one big way: The don't return a response. There are a few reasons you might do this:
+ - If you don't need to get a response
+ - If it's not a huge deal if you know that the command callback succeeded
+ - You want this to be fast. `ipc.send_command` waits for responses, but `ipc.send_event` triggers the send and then continues.
+
+Events are registered in almost the exact same way:
+```py
+MY_EVENTS = hikari_clusters.events.EventGroup()
 
 
-COMMANDS = hikari_clusters.commands.CommandGroup()
+@EVENTS.add("shutdown")
+async def shutdown(pl: payload.EVENT, bot: MyBot):
+    bot.close()
 
 
-@COMMANDS.add("get_cluster_stats")
-async def get_cluster_stats(pl: hikari_clusters.payload.PAYLOAD):
-    return {"guilds": 50, "users": 500}  # some fake stats
+class MyBot(hikari.GatewayBot):
+    cluster: hikari_clusters.Cluster  # typehint, purely optional
+
+    def __init__(*args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.ipc = self.cluster.ipc  # makes it easier to type things out
+        self.ipc.events.event_kwargs["bot"] = self
+        self.ipc.events.include(MY_EVENTS)
+```
+
+Events are triggered in almost the same way as commands as well:
+```py
+async def shutdown_bot(bot: MyBot):
+    await bot.ipc.send_event(bot.ipc.cluster_uids, "shutdown")
+```
