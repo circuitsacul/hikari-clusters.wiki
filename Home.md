@@ -15,7 +15,7 @@ Brain(
 ```py
 # server.py
 from hikari import GatewayBot
-from hikari_clusters import Cluster, Server
+from hikari_clusters import Cluster, ClusterLauncher, Server
 
 class MyBot(GatewayBot):
     cluster: Cluster
