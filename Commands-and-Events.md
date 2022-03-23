@@ -15,7 +15,7 @@ async def get_bot_stats(pl: hikari_clusters.payload.COMMAND, bot: MyBot):
 
 
 class MyBot(hikari.GatewayBot):
-    _cluster: hikari_clusters.Cluster  # typehint, purely optional
+    _cluster: hikari_clusters.Cluster
 
     def __init__(*args, **kwargs):
         super().__init__(*args, **kwargs)
