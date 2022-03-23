@@ -15,14 +15,20 @@ async def get_bot_stats(pl: hikari_clusters.payload.COMMAND, bot: MyBot):
 
 
 class MyBot(hikari.GatewayBot):
-    cluster: hikari_clusters.Cluster  # typehint, purely optional
+    _cluster: hikari_clusters.Cluster  # typehint, purely optional
 
     def __init__(*args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.ipc = self.cluster.ipc  # makes it easier to type things out
-        self.ipc.commands.cmd_kwargs["bot"] = self
-        self.ipc.commands.include(MY_COMMANDS)
+    @property
+    def cluster(self) -> hikari_clusters.Cluster:
+        return self._cluster
+
+    @cluster.setter
+    def cluster(self, value: hikari_clusters.Cluster) -> None:
+        self._cluster = value
+        self._cluster.ipc.commands.cmd_kwargs["bot"] = self
+        self._cluster.ipc.commands.include(MY_COMMANDS)
 ```
 
 ## Using Commands
@@ -76,14 +82,20 @@ async def shutdown(pl: payload.EVENT, bot: MyBot):
 
 
 class MyBot(hikari.GatewayBot):
-    cluster: hikari_clusters.Cluster  # typehint, purely optional
+    _cluster: hikari_clusters.Cluster
 
     def __init__(*args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.ipc = self.cluster.ipc  # makes it easier to type things out
-        self.ipc.events.event_kwargs["bot"] = self
-        self.ipc.events.include(MY_EVENTS)
+    @property
+    def cluster(self) -> hikari_clusters.Cluster:
+        return self._cluster
+
+    @cluster.setter
+    def cluster(self, value: hikari_clusters.Cluster) -> None:
+        self._cluster = value
+        self._cluster.ipc.events.event_kwargs["bot"] = self
+        self._cluster.ipc.events.include(MY_EVENTS)
 ```
 
 Events are triggered in almost the same way as commands as well:
