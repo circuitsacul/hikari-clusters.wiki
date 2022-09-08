@@ -30,7 +30,7 @@ class MyBot(hikari.GatewayBot):
 ```py
 async def get_stats_from_all_clusters(bot: MyBot):
     responses = await bot.ipc.send_command(
-        bot.ipc.cluster_uids,  # send this command to all clusters
+        bot.ipc.clusters.keys(),  # send this command to all clusters
         "get_stats",  # call the "get_stats" command
     )
 
