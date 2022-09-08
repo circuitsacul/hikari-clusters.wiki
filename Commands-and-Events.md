@@ -30,7 +30,7 @@ class MyBot(hikari.GatewayBot):
 ```py
 async def get_stats_from_all_clusters(bot: MyBot):
     responses = await bot.ipc.send_command(
-        bot.ipc.clusters.keys(),  # send this command to all clusters
+        bot.ipc.clusters,  # send this command to all clusters
         "get_stats",  # call the "get_stats" command
     )
 
@@ -91,5 +91,5 @@ class MyBot(hikari.GatewayBot):
 Events are triggered in almost the same way as commands as well:
 ```py
 async def shutdown_bot(bot: MyBot):
-    await bot.ipc.send_event(bot.ipc.cluster_uids, "shutdown")
+    await bot.ipc.send_event(bot.ipc.clusters, "shutdown")
 ```
