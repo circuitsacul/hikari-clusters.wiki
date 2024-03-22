@@ -50,7 +50,7 @@ async def get_stats_from_all_clusters(bot: MyBot):
     # and that payload.data is of type ResponseOk. It could look something like this:
 
     total_guilds = 0
-    for resp in responses:
+    for resp in responses.values():
         if not isinstance(resp, payload.Payload):
             continue
         if not isinstance(resp.data, payload.ResponseOk):
